@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lorekin · check</title>
+<style>html,body{margin:0;background:transparent;display:flex;justify-content:center;align-items:center;height:100%}</style>
+<script>
+// Страница капчи Lorekin (Cloudflare Turnstile) для окна в приложении. Лежит на настоящем адресе сайта, а не вставляется
+// кодом: так у Cloudflare нормальный origin, свои cookie и хранилище (вставленная кодом страница во встроенном браузере
+// Android просила «галочку» по кругу — 23.12.2026). Ключ сайта и язык — в адресе: ?k=…&l=…
+var q = new URLSearchParams(location.search), id = null, want = false;
+function post(m){ if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(m)); }
+function go(){ if (id === null) { want = true; return; } try { turnstile.reset(id); turnstile.execute(id); } catch (e) { post({t:'error', v:String(e)}); } }
+function ready(){
+  id = turnstile.render('#w', {
+    sitekey: q.get('k') || '', appearance: 'interaction-only', execution: 'execute', theme: 'dark', language: q.get('l') || 'auto',
+    retry: 'never', 'refresh-expired': 'manual',
+    callback: function(t){ post({t:'token', v:t}); },
+    'error-callback': function(e){ post({t:'error', v:String(e)}); return true; },
+    'expired-callback': function(){ post({t:'expired'}); },
+    'timeout-callback': function(){ post({t:'error', v:'timeout'}); },
+    'before-interactive-callback': function(){ post({t:'show'}); },
+    'after-interactive-callback': function(){ post({t:'hide'}); },
+    'unsupported-callback': function(){ post({t:'error', v:'unsupported'}); }
+  });
+  post({t:'ready'});
+  if (want) { want = false; go(); }
+}
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=ready&render=explicit" async defer></script>
+</head><body><div id="w"></div></body></html>
