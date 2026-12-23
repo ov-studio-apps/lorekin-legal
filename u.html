@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lorekin — a bookshelf</title>
+<meta property="og:title" content="Lorekin — a cozy magic bookshelf">
+<meta property="og:description" content="Open this shelf in Lorekin">
+<meta property="og:image" content="https://ov-studio-apps.github.io/lorekin-legal/lorekin-icon-192.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0E1224;--ink:#F1EAD8;--gold:#E2C47A;--muted:#A9A28F}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 20%,#1d2448,var(--bg) 70%);color:var(--ink);
+  font:17px/1.5 Lora,Georgia,serif;display:flex;align-items:center;justify-content:center;text-align:center}
+.card{max-width:360px;padding:28px 24px}
+img{width:112px;height:112px;border-radius:24px;box-shadow:0 8px 30px #0008}
+h1{color:var(--gold);font-size:26px;margin:18px 0 6px}
+p{color:var(--muted);margin:6px 0 22px}
+a.btn{display:block;margin:12px 0;padding:14px 18px;border-radius:14px;text-decoration:none;font-weight:600}
+a.main{background:#7A1F2B;color:#F5E8CC;border:1px solid #E2C47A88}
+a.alt{color:var(--gold);border:1px solid #E2C47A55}
+</style></head><body><div class="card">
+<img src="lorekin-icon-192.jpg" alt="Lorekin">
+<h1 id="t">Lorekin</h1>
+<p id="s"></p>
+<a class="btn main" id="open" href="#">Open in Lorekin</a>
+<a class="btn alt" id="play" href="https://play.google.com/store/apps/details?id=com.lorekin.app">Google Play</a>
+</div>
+<script>
+// Приглашение на полку (Ольга 24.12.2026): ссылка вида lorekin://u/<логин> в мессенджерах не нажимается — это обычная
+// https-страница, она открывает полку в приложении, а без приложения ведёт в Google Play. ?h=<логин>
+var h = (new URLSearchParams(location.search).get('h') || '').toLowerCase();
+if (!/^[a-z0-9_]{3,30}$/.test(h)) h = '';
+var L = (navigator.language || 'en').slice(0, 2);
+var T = {
+  en: ['Shelf of @{h}', 'Open it in Lorekin — a cozy magic bookshelf.', 'Open in Lorekin', 'Get it on Google Play'],
+  uk: ['Полиця @{h}', 'Відкрий її в Lorekin — затишній чарівній полиці для книг.', 'Відкрити в Lorekin', 'Завантажити в Google Play'],
+  ru: ['Полка @{h}', 'Открой её в Lorekin — уютной волшебной полке для книг.', 'Открыть в Lorekin', 'Скачать в Google Play']
+}[L === 'uk' || L === 'ru' ? L : 'en'];
+var play = 'https://play.google.com/store/apps/details?id=com.lorekin.app';
+var path = h ? 'u/' + h : '';
+var isAndroid = /android/i.test(navigator.userAgent);
+var link = isAndroid
+  ? 'intent://' + path + '#Intent;scheme=lorekin;package=com.lorekin.app;S.browser_fallback_url=' + encodeURIComponent(play) + ';end'
+  : 'lorekin://' + path;
+document.getElementById('t').textContent = h ? T[0].replace('{h}', h) : 'Lorekin';
+document.getElementById('s').textContent = T[1];
+document.getElementById('open').textContent = T[2];
+document.getElementById('open').href = link;
+document.getElementById('play').textContent = T[3];
+document.title = (h ? T[0].replace('{h}', h) + ' · ' : '') + 'Lorekin';
+// Сразу пробуем открыть приложение; если браузер не пустил без нажатия — остаётся кнопка.
+if (isAndroid && h) setTimeout(function () { location.href = link; }, 300);
+</script></body></html>
