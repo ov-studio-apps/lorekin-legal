@@ -31,6 +31,7 @@ a.btn{left:8%;right:8%;aspect-ratio:1270/240;display:flex;align-items:center;jus
 a.btn:active{filter:brightness(1.25)}
 a#open{top:73%;background-image:url(u-btn-gold.webp);color:#3A2008;text-shadow:0 .1cqw .3cqw rgba(255,230,160,.6)}
 a#play{top:83.5%;background-image:url(u-btn-violet.webp);color:#F0D597;text-shadow:0 .2cqw .5cqw #000}
+.hint{display:none;left:8%;right:8%;top:94.6%;margin:0;text-align:center;color:var(--ink);opacity:.8;font-size:3.1cqw;font-style:italic;text-shadow:0 .2cqw .5cqw #000}
 .after{position:fixed;left:0;right:0;bottom:0;height:0}
 </style></head><body><main class="stage">
 <img class="lay" src="u-bg.jpg" alt="">
@@ -42,6 +43,7 @@ a#play{top:83.5%;background-image:url(u-btn-violet.webp);color:#F0D597;text-shad
 <h1 id="t">Lorekin</h1>
 <p class="sub" id="s"></p>
 <a class="btn" id="open" href="#">Open in Lorekin</a>
+<p class="hint" id="hint"></p>
 <a class="btn" id="play" href="https://play.google.com/store/apps/details?id=com.lorekin.app">Google Play</a>
 </main>
 <script>
@@ -51,16 +53,26 @@ var h = (new URLSearchParams(location.search).get('h') || '').toLowerCase();
 if (!/^[a-z0-9_]{3,30}$/.test(h)) h = '';
 var L = (navigator.language || 'en').slice(0, 2);
 var T = {
-  en: ['Shelf of @{h}', 'Open it in Lorekin — a cozy magic bookshelf.', 'Open in Lorekin', 'Get it on Google Play'],
-  uk: ['Полиця @{h}', 'Відкрий її в Lorekin — затишній чарівній полиці для книг.', 'Відкрити в Lorekin', 'Завантажити в Google Play'],
-  ru: ['Полка @{h}', 'Открой её в Lorekin — уютной волшебной полке для книг.', 'Открыть в Lorekin', 'Скачать в Google Play']
+  en: ['Shelf of @{h}', 'Open it in Lorekin — a cozy magic bookshelf.', 'Open in Lorekin', 'Get it on Google Play',
+       'Not opening? Tap ⋮ at the top and “Open in Chrome”.'],
+  uk: ['Полиця @{h}', 'Відкрий її в Lorekin — затишній чарівній полиці для книг.', 'Відкрити в Lorekin', 'Завантажити в Google Play',
+       'Не відкривається? Натисни ⋮ угорі й «Відкрити в Chrome».'],
+  ru: ['Полка @{h}', 'Открой её в Lorekin — уютной волшебной полке для книг.', 'Открыть в Lorekin', 'Скачать в Google Play',
+       'Не открывается? Нажми ⋮ вверху и «Открыть в Chrome».']
 }[L === 'uk' || L === 'ru' ? L : 'en'];
 var play = 'https://play.google.com/store/apps/details?id=com.lorekin.app';
-var path = h ? 'u/' + h : '';
+// В приложении — «Странники» с готовым поиском этого логина (Ольга 24.12.2026): подписаться или открыть полку оттуда.
+var path = h ? 'people?find=' + h : '';
 var isAndroid = /android/i.test(navigator.userAgent);
-var link = isAndroid
-  ? 'intent://' + path + '#Intent;scheme=lorekin;package=com.lorekin.app;S.browser_fallback_url=' + encodeURIComponent(play) + ';end'
-  : 'lorekin://' + path;
+// Кнопка — с запасным путём в Google Play (приложения нет — магазин). Автопопытка при загрузке — БЕЗ запасного пути:
+// Chrome не открывает приложение без нажатия и тогда уходил по запасному адресу — в Play, даже если приложение стоит
+// (Ольга 24.12.2026: «по ссылке в приложение не входит, открывается Google Play»).
+var intentOf = function (fb) {
+  return 'intent://' + path + '#Intent;scheme=lorekin;package=com.lorekin.app;' + (fb ? 'S.browser_fallback_url=' + encodeURIComponent(play) + ';' : '') + 'end';
+};
+var link = isAndroid ? intentOf(true) : 'lorekin://' + path;
+// Встроенный браузер мессенджера (WebView: «; wv)» в строке браузера) приложения часто не открывает вовсе — подсказка.
+var inApp = isAndroid && /; wv\)|Telegram|Viber|Instagram|FBAN|FBAV/i.test(navigator.userAgent);
 document.getElementById('t').textContent = h ? T[0].replace('{h}', h) : 'Lorekin';
 // Длинный логин — мельче, чтобы заголовок встал между завитками одной строкой.
 var tl = document.getElementById('t').textContent.length;
@@ -71,5 +83,6 @@ document.getElementById('open').href = link;
 document.getElementById('play').textContent = T[3];
 document.title = (h ? T[0].replace('{h}', h) + ' · ' : '') + 'Lorekin';
 // Сразу пробуем открыть приложение; если браузер не пустил без нажатия — остаётся кнопка.
-if (isAndroid && h) setTimeout(function () { location.href = link; }, 300);
+if (isAndroid && h) setTimeout(function () { location.href = intentOf(false); }, 300);
+if (inApp) { var hn = document.getElementById('hint'); hn.textContent = T[4]; hn.style.display = 'block'; }
 </script></body></html>
